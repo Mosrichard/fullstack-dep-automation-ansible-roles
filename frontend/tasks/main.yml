@@ -1,0 +1,39 @@
+---
+# Recreate web folder
+- name: Recreate /var/www/html folder
+  file:
+    path: /var/www/html
+    state: directory
+    mode: 0755
+
+# Copy frontend files
+- name: Copy frontend files to server
+  synchronize:
+    src: "/mnt/c/Users/GWG/Devops_Projects/frontend/files/index.html"
+    dest: /var/www/html/
+    mode: push
+    rsync_opts:
+      - "--chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r"
+
+# Copy Nginx config
+- name: Copy frontend Nginx config
+  synchronize:
+    src: "/mnt/c/Users/GWG/Devops_Projects/frontend/files/frontend.conf"
+    dest: /etc/nginx/sites-available/frontend.conf
+    mode: push
+    rsync_opts:
+      - "--chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r"
+
+# Enable site
+- name: Enable frontend site
+  file:
+    src: /etc/nginx/sites-available/frontend.conf
+    dest: /etc/nginx/sites-enabled/frontend.conf
+    state: link
+
+# Restart Nginx
+- name: Restart Nginx
+  service:
+    name: nginx
+    state: restarted
+

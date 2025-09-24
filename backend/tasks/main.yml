@@ -1,0 +1,69 @@
+---
+# 1️⃣ Install required packages
+- name: Install required packages
+  apt:
+    name:
+      - mysql-server
+      - nodejs
+      - npm
+    state: present
+    update_cache: yes
+
+# 2️⃣ Install Python MySQL library for Ansible
+- name: Install python3-mysqldb
+  apt:
+    name: python3-mysqldb
+    state: present
+    update_cache: yes
+
+# 3️⃣ Start MySQL service
+- name: Start MySQL service
+  service:
+    name: mysql
+    state: started
+    enabled: yes
+
+# 4️⃣ Create database
+- name: Create userdb database
+  mysql_db:
+    name: userdb
+    state: present
+
+# 5️⃣ Create MySQL user
+- name: Create appuser for MySQL
+  mysql_user:
+    name: appuser
+    password: AppPass123
+    priv: 'userdb.*:ALL'
+    state: present
+
+# 6️⃣ Synchronize backend files (backend.js + init.sql) to server
+- name: Sync backend files to server
+  synchronize:
+    src: "/mnt/c/Users/GWG/Devops_Projects/backend/files/"
+    dest: /home/ubuntu/
+    mode: push
+    rsync_opts:
+      - "--chmod=Du=rwx,Dg=rx,Do=rx,Fu=rw,Fg=r,Fo=r"
+
+# 7️⃣ Import initial SQL tables
+- name: Import initial SQL tables
+  mysql_db:
+    name: userdb
+    state: import
+    target: /home/ubuntu/init.sql
+
+# 8️⃣ Install Node.js dependencies (using package.json if exists, else skip)
+- name: Install Node.js dependencies
+  npm:
+    path: /home/ubuntu
+    production: yes
+    state: present
+  ignore_errors: yes
+
+# 9️⃣ Start backend server
+- name: Start backend server
+  shell: "nohup node /home/ubuntu/backend.js > backend.log 2>&1 &"
+  args:
+    chdir: /home/ubuntu
+
